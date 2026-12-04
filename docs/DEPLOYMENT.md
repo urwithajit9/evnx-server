@@ -19,10 +19,14 @@ Valkey capped at 256 MB, the server ~100 MB, Caddy ~50 MB — because the server
 does **no** Argon2 work. That 64 MiB hashing is entirely client-side; the server
 only verifies SRP proofs and BLAKE3 hashes.
 
+`$SERVER_IP` below is the production server's IPv4 address (Hetzner since
+2026-10-31; the address is not written here so this file never goes stale).
+Set it in your shell first: `SERVER_IP=…`.
+
 **Check the architecture** before publishing an image:
 
 ```bash
-ssh you@85.137.30.221 uname -m     # expect x86_64
+ssh you@$SERVER_IP uname -m     # expect x86_64
 ```
 
 `publish-image.yml` builds `linux/amd64`. An `aarch64` host needs
@@ -37,7 +41,7 @@ Add an **A record** in Cloudflare:
 
 | Name | Type | Value | Proxy |
 |------|------|-------|-------|
-| `api` | A | `85.137.30.221` | **DNS only (grey cloud)** |
+| `api` | A | the server's IPv4 (`$SERVER_IP`) | **DNS only (grey cloud)** |
 
 ⚠️ **The grey cloud matters.** Caddy gets its certificate via the HTTP-01
 challenge on port 80. If Cloudflare proxies the record, Cloudflare answers that
@@ -49,7 +53,7 @@ Verify before continuing — DNS must resolve or Let's Encrypt will fail and
 [rate-limit you](https://letsencrypt.org/docs/rate-limits/):
 
 ```bash
-dig +short api.evnx.dev    # must print 85.137.30.221
+dig +short api.evnx.dev    # must print $SERVER_IP
 ```
 
 ---
@@ -137,7 +141,7 @@ exists. Check the logs, not the response.
 ## 4. Prepare the server
 
 ```bash
-ssh root@85.137.30.221
+ssh root@$SERVER_IP
 ```
 
 A non-root user for the stack:
@@ -204,7 +208,7 @@ two commands were handed over against a path that does not exist):
 
 The `deploy` user below was the plan and was not what got used. The section is
 kept because it is the right thing for a fresh build; it is **not** a description
-of `85.137.30.221`. Run things from `/home/ubuntu/evnx-server` as `ubuntu`.
+of the production server. Run things from `/home/ubuntu/evnx-server` as `ubuntu`.
 
 ⛔ **`--env-file .env.prod` is not optional on any of them.** Compose reads `.env`
 by default, which does not exist here, so without the flag `POSTGRES_PASSWORD`
