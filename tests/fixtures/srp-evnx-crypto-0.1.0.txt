@@ -1,0 +1,7 @@
+# Written by evnx-crypto 0.1.0 (2026-12-05). Read by tests/srp_compat.rs.
+# Never regenerate: the point is that these bytes came from the old version,
+# and every account registered before the upgrade has a verifier like this.
+# Password: correct horse battery staple. Salt: 32 bytes of 0x07.
+EMAIL=srp-fixture@example.test
+SALT=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
+VERIFIER=7282e10cc748594d82f1b81195098d610bef291f93fa1ea9a9c2d03221eb0f872f1ce107b9d0bab0080ae6bf839d7a871362afe8a1e330b56f8120c0c9ae1e229e1ef299637f42163bed6cbbadd3f47deebaf753a805dd9b8d6b6d1f6fbce32c417df2669efa00eca03347a24746eb14f1d26d322897b5aece3538f65458f868a9829b2c835138d70a967692c5aac71dabf5a36e2afcec58e0c89c0d40981ae1efbc7e449fcc99cbbb5e87739009150637f4050a66ff08e46f7395dd61f880b6241590ce6649b6a00cb1f51aaeced5ca75ef6ffb68184718bc8ac8130a32f56f227ce8ceac59970f69d8e53cc33d58c4bfeb71a6ca0b7f5f2501e58bb09f26e7
