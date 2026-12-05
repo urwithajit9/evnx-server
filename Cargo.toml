@@ -71,21 +71,6 @@ totp-rs = { version = "5", features = ["qr"] }
 axum-extra = { version = "0.9", features = ["typed-header"] }
 headers    = "0.4"
 
-# Zero-knowledge crypto primitives, shared with the evnx CLI so both ends of the
-# wire agree byte for byte. Published to crates.io on 2026-09-13, so this is a
-# plain registry dependency and CI, the Docker build and any fresh clone resolve
-# it without the sibling checkout a path dependency needed.
-#
-# To iterate on evnx-crypto locally, override it *outside* this manifest —
-# `.cargo/config.toml` is gitignored for exactly that:
-#
-#     [patch.crates-io]
-#     evnx-crypto = { path = "../evnx-crypto" }
-#
-# Adding `path` back here would undo the fix even alongside a `version`: cargo
-# always prefers the path and never falls back to the registry when it is
-# missing. Verified — it errors rather than resolving.
-evnx-crypto = "0.1"
 rand = "0.8.0"
 
 # Provider-agnostic object storage: S3, GCS, Azure Blob, local filesystem and
@@ -102,8 +87,7 @@ bytes      = "1"
 regex = "1.12.3"
 base32 = "0.5.1"
 
-# Sealing server-held secrets at rest (see services::secrets). Both were already
-# in the lockfile through evnx-crypto.
+# Sealing server-held secrets at rest (see services::secrets).
 chacha20poly1305 = "0.10"
 hkdf = "0.12"
 
@@ -113,6 +97,21 @@ futures-util = "0.3"
 [dev-dependencies]
 # Testing HTTP endpoints without running a real server
 axum-test = "14"
+# The client half of SRP, for tests that log in for real (integration_test.rs)
+# and that pin old verifiers (srp_compat.rs). The server itself never calls
+# evnx-crypto: SRP's server half is the `srp` crate above. As a dev-dependency
+# the release binary does not build ml-kem or the dalek crates.
+#
+# To iterate on evnx-crypto locally, override it *outside* this manifest —
+# `.cargo/config.toml` is gitignored for exactly that:
+#
+#     [patch.crates-io]
+#     evnx-crypto = { path = "../evnx-crypto" }
+#
+# Adding `path` back here would undo the fix even alongside a `version`: cargo
+# always prefers the path and never falls back to the registry when it is
+# missing. Verified — it errors rather than resolving.
+evnx-crypto = "0.3"
 # ⚠️ The billing tests sign their own webhooks. Using the same primitives the
 # verifier uses would make a test that passes because both sides share a bug —
 # so these are listed here deliberately and the test constructs the signed

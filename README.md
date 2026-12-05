@@ -612,5 +612,5 @@ All errors return consistent JSON — never expose internal details:
 
 | Repo | Role |
 |------|------|
-| [`evnx-crypto`](https://github.com/urwithajit9/evnx-crypto) | ZKE crypto primitives (client-side) — consumed by evnx-server for type definitions |
+| [`evnx-crypto`](https://github.com/urwithajit9/evnx-crypto) | ZKE crypto primitives (client-side). evnx-server uses it in tests only, to log in as a client and to check old verifiers still work |
 | [`evnx`](https://github.com/urwithajit9/evnx) | CLI — the primary client for this server |

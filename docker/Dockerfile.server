@@ -4,10 +4,9 @@
 # Pinned, not floating: `rust:slim` would drift under the image and change what
 # gets shipped without a commit. 1.98 is the toolchain that resolved Cargo.lock.
 #
-# The floor is 1.85 — evnx-crypto declares `rust-version = "1.85"` (zeroize_derive
-# needs edition2024). This said 1.76 until 2026-09-13, which could not have built
-# the crate at all; it went unnoticed because the missing sibling checkout for the
-# old `path` dependency failed the build earlier still.
+# The floor is the newest `rust-version` in the dependency graph; edition2024
+# crates need 1.85. (evnx-crypto, which needs 1.87 from 0.3, is a dev-dependency
+# and is not built here.)
 #
 # ⚠️ The Debian release is pinned explicitly on BOTH stages and they must match.
 # The binary links dynamically against glibc, so a builder newer than the runtime
