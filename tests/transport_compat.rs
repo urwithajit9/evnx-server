@@ -6,7 +6,12 @@
 
 #[test]
 fn the_server_and_the_client_hash_a_blob_the_same_way() {
-    for blob in [&b""[..], b"x", &[0u8; 1024][..], b"nonce-and-ciphertext\x00\xff"] {
+    for blob in [
+        &b""[..],
+        b"x",
+        &[0u8; 1024][..],
+        b"nonce-and-ciphertext\x00\xff",
+    ] {
         assert_eq!(
             evnx_server::services::transport::transport_hash(blob),
             evnx_crypto::blob_hash(blob)
