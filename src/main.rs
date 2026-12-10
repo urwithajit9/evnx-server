@@ -56,6 +56,20 @@ async fn main() {
         );
     }
 
+    // `evnx-server stats [--json]`: account, plan and subscription counts.
+    // Read only and database only, like the sweep above.
+    if args.first().map(String::as_str) == Some("stats") {
+        let db = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .connect(&config.database_url)
+            .await
+            .unwrap_or_else(|e| {
+                eprintln!("Failed to connect to database: {e}");
+                std::process::exit(1);
+            });
+        std::process::exit(evnx_server::services::stats::run_command(&db, &args[1..]).await);
+    }
+
     let db = sqlx::postgres::PgPoolOptions::new()
         .max_connections(config.database_max_connections)
         .connect(&config.database_url)

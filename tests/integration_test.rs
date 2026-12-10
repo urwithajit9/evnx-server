@@ -11582,3 +11582,101 @@ async fn a_rename_does_not_move_last_pushed_at() {
     assert_eq!(before["last_pushed_at"], after["last_pushed_at"]);
     assert!(after["last_pushed_at"].is_string());
 }
+
+// ─── evnx-server stats ─────────────────────────────────────────────────────────
+
+/// One snapshot adds up with itself: every breakdown sums to its total. Other
+/// tests write concurrently, so only a single `collect` can be compared with
+/// itself; the transaction is what makes that hold.
+#[tokio::test]
+async fn stats_breakdowns_add_up_within_one_snapshot() {
+    use evnx_server::services::stats::collect;
+    let _server = test_app().await; // runs the migrations
+    let db = raw_db().await;
+
+    let s = collect(&db).await.unwrap();
+    let sum = |m: &std::collections::BTreeMap<String, i64>| m.values().sum::<i64>();
+    assert_eq!(sum(&s.users.by_own_plan), s.users.active);
+    assert_eq!(sum(&s.users.by_effective_plan), s.users.active);
+    assert_eq!(sum(&s.organizations.by_plan), s.organizations.total);
+    assert_eq!(
+        sum(&s.organizations.by_subscription_status),
+        s.organizations.total
+    );
+    assert!(s.users.active <= s.users.total);
+    assert!(s.users.new_7d <= s.users.new_30d);
+    assert!(s.organizations.paying <= s.organizations.total);
+}
+
+/// A free account holding a seat in a paying team organisation is counted as
+/// `team` under the effective plan, and the organisation as paying with its
+/// seats; a lapsed cancellation is not paying.
+#[tokio::test]
+async fn stats_count_seats_and_paying_organisations() {
+    use evnx_server::services::stats::collect;
+    let server = test_app().await;
+    let db = raw_db().await;
+    let (owner, _) = verified_user(&server).await;
+    let (member, _) = verified_user(&server).await;
+
+    let paying = make_org(&db, owner, "team").await;
+    add_org_member(&db, paying, member, true).await;
+    sqlx::query("UPDATE organizations SET subscription_status = 'active', seats = 3 WHERE id = $1")
+        .bind(paying)
+        .execute(&db)
+        .await
+        .unwrap();
+
+    let lapsed = make_org(&db, owner, "team").await;
+    sqlx::query(
+        "UPDATE organizations SET subscription_status = 'canceled', \
+         current_period_ends_at = NOW() - INTERVAL '1 day' WHERE id = $1",
+    )
+    .bind(lapsed)
+    .execute(&db)
+    .await
+    .unwrap();
+
+    let s = collect(&db).await.unwrap();
+    assert!(s.users.by_effective_plan.get("team").copied().unwrap_or(0) >= 1);
+    assert!(s.organizations.paying >= 1);
+    assert!(s.organizations.paid_seats >= 3);
+    assert!(
+        s.organizations
+            .by_subscription_status
+            .get("canceled")
+            .copied()
+            .unwrap_or(0)
+            >= 1
+    );
+
+    // The two rows decide by themselves, whatever else the database holds.
+    let is_paying = |org: Uuid| {
+        let db = db.clone();
+        async move {
+            sqlx::query_scalar::<_, bool>(
+                "SELECT subscription_status IN ('active', 'past_due') \
+                 OR (subscription_status = 'canceled' AND current_period_ends_at > NOW()) \
+                 FROM organizations WHERE id = $1",
+            )
+            .bind(org)
+            .fetch_one(&db)
+            .await
+            .unwrap()
+        }
+    };
+    assert!(is_paying(paying).await);
+    assert!(!is_paying(lapsed).await);
+}
+
+/// Bad arguments are exit 2 and touch nothing; --help is 0.
+#[tokio::test]
+async fn the_stats_command_rejects_unknown_arguments() {
+    use evnx_server::services::stats::run_command;
+    let _server = test_app().await; // runs the migrations
+    let db = raw_db().await;
+    let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(run_command(&db, &args(&["--apply"])).await, 2);
+    assert_eq!(run_command(&db, &args(&["--help"])).await, 0);
+    assert_eq!(run_command(&db, &args(&["--json"])).await, 0);
+}

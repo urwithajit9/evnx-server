@@ -7,5 +7,6 @@ pub mod jwt;
 pub mod paddle;
 pub mod quota;
 pub mod secrets;
+pub mod stats;
 pub mod storage;
 pub mod transport;
