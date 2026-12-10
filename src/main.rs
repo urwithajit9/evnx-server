@@ -15,14 +15,26 @@ use evnx_server::{build_router, AppState};
 
 #[tokio::main]
 async fn main() {
+    // `evnx-server <admin command>` (below) prints its report on stdout, so its
+    // log lines go to stderr: `evnx-server stats --json | jq` must read only
+    // JSON. The server itself keeps logging to stdout, where hosts expect it.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let admin_command = matches!(
+        args.first().map(String::as_str),
+        Some("stats" | "sweep-blobs")
+    );
+
     // Logging first — before anything that might need to report a failure.
     // RUST_LOG=evnx_server=debug,tower_http=debug controls verbosity.
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::from_env("RUST_LOG")
-                .add_directive("evnx_server=info".parse().unwrap()),
-        )
-        .init();
+    let logging = tracing_subscriber::fmt().with_env_filter(
+        tracing_subscriber::EnvFilter::from_env("RUST_LOG")
+            .add_directive("evnx_server=info".parse().unwrap()),
+    );
+    if admin_command {
+        logging.with_writer(std::io::stderr).init();
+    } else {
+        logging.init();
+    }
 
     tracing::info!("🚀 evnx-server starting up");
 
@@ -37,7 +49,6 @@ async fn main() {
     // `evnx-server sweep-blobs [--apply]`: an admin command that needs the
     // database and object storage and nothing else, so it runs before Valkey
     // and the migrations and never starts the server.
-    let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("sweep-blobs") {
         let db = sqlx::postgres::PgPoolOptions::new()
             .max_connections(2)

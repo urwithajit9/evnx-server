@@ -661,7 +661,7 @@ Read only, in one snapshot, and counts only: no email address or id is printed.
 
 ```
 Users           total 12  active 11  verified 9  2FA 2
-  new           7 days 1  30 days 4  signed in in 30 days 6
+  new           7 days 1  30 days 4  signed in (30 days) 6
   own plan      free 10 · team 1 · enterprise 0
   effective     free 8 · team 3 · enterprise 0  (a seat in an organisation counts)
 

@@ -231,7 +231,7 @@ pub fn render(s: &Stats) -> String {
         "evnx-server stats ({at})\n\
          \n\
          Users           total {total}  active {active}  verified {verified}  2FA {tfa}\n  \
-           new           7 days {n7}  30 days {n30}  signed in in 30 days {seen}\n  \
+           new           7 days {n7}  30 days {n30}  signed in (30 days) {seen}\n  \
            own plan      {own}\n  \
            effective     {eff}  (a seat in an organisation counts)\n\
          \n\
