@@ -650,6 +650,36 @@ alone, because a push in flight or a staged re-key looks the same as an orphan;
 like a blob key is counted and never touched. Running it again after `--apply`
 finds nothing.
 
+### Counts: users, plans, subscriptions
+
+```bash
+docker compose -f docker/docker-compose.prod.yml --env-file .env.prod \
+  exec server evnx-server stats          # --json for scripts
+```
+
+Read only, in one snapshot, and counts only: no email address or id is printed.
+
+```
+Users           total 12  active 11  verified 9  2FA 2
+  new           7 days 1  30 days 4  signed in (30 days) 6
+  own plan      free 10 · team 1 · enterprise 0
+  effective     free 8 · team 3 · enterprise 0  (a seat in an organisation counts)
+
+Organizations   live 2  paying 1  paid seats 5
+  plan          free 1 · team 1 · enterprise 0
+  subscription  none 1 · trialing 0 · active 1 · past_due 0 · paused 0 · canceled 0
+
+Vaults          live 7  versions 30
+```
+
+"Paid" has two answers and both are shown. `own plan` is what each account pays
+for itself; `effective` is the plan that applies, a seat in a live organisation
+included (the rule the quotas use). An organisation is `paying` while its
+subscription is `active` or `past_due`, or `canceled` with the paid period not
+yet over; `trialing` and `paused` are not. `paid seats` adds up the seats those
+organisations bought (an unlimited one adds nothing). On Railway, run it from
+`railway ssh` on the server service.
+
 ## 11. What the audit trail does and does not guarantee
 
 `audit_events` is append-only through a trigger (migration 006): the
